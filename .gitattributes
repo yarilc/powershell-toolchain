@@ -1,0 +1,4 @@
+# Every text file is stored and checked out with LF line endings, whatever the
+# checkout settings (core.autocrlf on Windows). Shell scripts and build inputs
+# break with CRLF.
+* text=auto eol=lf

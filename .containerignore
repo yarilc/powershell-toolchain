@@ -1,0 +1,10 @@
+# Keep the build context limited to image inputs.
+.git
+.agents
+.claude
+openspec
+tests
+tools
+*.md
+build.sh
+build.ps1
