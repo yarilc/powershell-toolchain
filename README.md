@@ -55,6 +55,8 @@ Prerequisites: Podman Desktop installed and the `hull` Podman Machine initialize
 
 `build.ps1` joins the shared Windows `hull` machine lease, delegates the build to `build.sh` inside the machine via `podman machine ssh`, verifies `%LOCALAPPDATA%\powershell-toolchain\powershell-1.0.0.json`, releases the lease, and prints the Windows PowerShell registration commands.
 
+On Windows the build sets the read-only attribute on each toolchain recipe it publishes, because the sandbox sees DrvFS files without it as group- and world-writable and refuses them; run the printed `--hull-toolchain add` command as is, without changing attributes or permissions. A rebuild replaces a read-only recipe and leaves the new one read-only; if the build fails, an existing recipe keeps its attribute.
+
 On networks that re-sign TLS, import the Windows root certificates into the machine once with `podman machine set --import-native-ca`.
 
 ## Architecture and Pinned Inputs
