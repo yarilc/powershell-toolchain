@@ -5,8 +5,8 @@ $ErrorActionPreference = 'Stop'
 
 $kitDir = Split-Path -Parent $PSScriptRoot
 $buildPs1 = Join-Path $kitDir 'build.ps1'
-$version = ([IO.File]::ReadAllText((Join-Path $kitDir 'VERSION'))).Trim()
 $pwshExe = (Get-Process -Id $PID).Path
+$onWindows = ([IO.Path]::DirectorySeparatorChar -eq '\')
 
 $passed = 0
 $failed = 0
@@ -28,7 +28,7 @@ function Invoke-TestCase([string]$Name, [scriptblock]$Body) {
     }
 }
 
-function New-TempWorkdir {
+function Initialize-TempWorkdir {
     $dir = Join-Path ([IO.Path]::GetTempPath()) ('ps-tc-test-' + [guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($dir)
     return $dir
@@ -64,7 +64,7 @@ function Invoke-BuildPs1([string[]]$Arguments, [hashtable]$EnvOverrides) {
 }
 
 Invoke-TestCase 'Refuses recipe directory inside kit' {
-    $work = New-TempWorkdir
+    $work = Initialize-TempWorkdir
     try {
         $res = Invoke-BuildPs1 @('-RecipeDir', (Join-Path $kitDir 'nested')) @{ LOCALAPPDATA = $work }
         Assert-True ($res.Code -ne 0) 'Expected non-zero exit code'
@@ -74,19 +74,22 @@ Invoke-TestCase 'Refuses recipe directory inside kit' {
     }
 }
 
-Invoke-TestCase 'Refuses UNC recipe directory' {
-    $work = New-TempWorkdir
-    try {
-        $res = Invoke-BuildPs1 @('-RecipeDir', '\\server\share\recipes') @{ LOCALAPPDATA = $work }
-        Assert-True ($res.Code -ne 0) 'Expected non-zero exit code'
-        Assert-True ($res.Stderr.Contains('drive letter')) ('Unexpected stderr: ' + $res.Stderr)
-    } finally {
-        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+# UNC paths exist only on Windows; elsewhere the path is relative to the kit.
+if ($onWindows) {
+    Invoke-TestCase 'Refuses UNC recipe directory' {
+        $work = Initialize-TempWorkdir
+        try {
+            $res = Invoke-BuildPs1 @('-RecipeDir', '\\server\share\recipes') @{ LOCALAPPDATA = $work }
+            Assert-True ($res.Code -ne 0) 'Expected non-zero exit code'
+            Assert-True ($res.Stderr.Contains('drive letter')) ('Unexpected stderr: ' + $res.Stderr)
+        } finally {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
 Invoke-TestCase 'Refuses invalid machine name' {
-    $work = New-TempWorkdir
+    $work = Initialize-TempWorkdir
     try {
         $recipeDir = Join-Path $work 'recipes'
         $res = Invoke-BuildPs1 @('-Machine', 'bad name!', '-RecipeDir', $recipeDir) @{ LOCALAPPDATA = $work }

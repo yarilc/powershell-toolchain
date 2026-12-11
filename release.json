@@ -1,0 +1,1 @@
+{"name": "powershell-toolchain", "include": ["tools/machine_lease.py"], "smoke": ["tests/smoke.sh"]}
