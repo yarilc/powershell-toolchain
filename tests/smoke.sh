@@ -61,12 +61,12 @@ if ((Test-Path "/tmp/powershell.tar.gz") -or (Test-Path "/tmp/pssa.nupkg")) {
     throw "Leftover archive found in /tmp"
 }
 
-$stubDir = "/tmp/smoke-stub-$([guid]::NewGuid().ToString(\"N\"))"
+$stubDir = "/tmp/smoke-stub-$([guid]::NewGuid().ToString())"
 mkdir -p $stubDir
 try {
     $stubPath = Join-Path $stubDir "hello.sh"
     $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("#!/bin/sh`necho stub-ok`n"))
-    /bin/sh -c "printf %s \"$payload\" | base64 -d | tr -d \"\r\" > \"$stubPath\" && chmod +x \"$stubPath\""
+    /bin/sh -c "printf %s `"$payload`" | base64 -d | tr -d `"\r`" > `"$stubPath`" && chmod +x `"$stubPath`""
     $out = & $stubPath
     if ($out -ne "stub-ok") {
         throw "POSIX stub failed: expected stub-ok, got $out"
