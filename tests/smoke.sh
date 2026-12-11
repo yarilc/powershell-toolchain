@@ -7,7 +7,7 @@ KIT_VERSION="$(tr -d '[:space:]' < "${KIT_DIR}/VERSION")"
 IMAGE="${1:-localhost/powershell:${KIT_VERSION}}"
 
 EXPECTED_PWSH_VERSION="7.6.11"
-EXPECTED_PSSA_VERSION="1.24.0"
+EXPECTED_PSSA_VERSION="1.25.0"
 EXPECTED_BASE_DIGEST="sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545"
 
 echo "Running offline smoke tests against ${IMAGE}..."
@@ -50,7 +50,7 @@ if ($env:POWERSHELL_UPDATECHECK -ne "Off") {
     throw "Expected POWERSHELL_UPDATECHECK=Off, got $($env:POWERSHELL_UPDATECHECK)"
 }
 
-Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
+Import-Module PSScriptAnalyzer -RequiredVersion 1.25.0
 $findings = Invoke-ScriptAnalyzer -ScriptDefinition "function Test-Unused { `$unused = 1; Write-Output 2 }" -Severity Warning,Error
 $matched = $findings | Where-Object { $_.RuleName -eq "PSUseDeclaredVarsMoreThanAssignments" }
 if (-not $matched) {
@@ -75,5 +75,5 @@ try {
     Remove-Item -Recurse -Force $stubDir
 }
 
-Write-Output "PowerShell 7.6.11 + PSScriptAnalyzer 1.24.0 + POSIX stub smoke test OK"
+Write-Output "PowerShell 7.6.11 + PSScriptAnalyzer 1.25.0 + POSIX stub smoke test OK"
 '

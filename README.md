@@ -2,7 +2,7 @@
 
 Standalone, dual-architecture (`x86_64` and `aarch64`) image-only Hull toolchain kit that builds `localhost/powershell:1.0.0` locally without an image registry.
 
-The image provides **PowerShell 7.6.11 LTS** and **PSScriptAnalyzer 1.24.0** on Ubuntu 24.04 (`.NET 10` runtime-deps) so offline Hull sandbox sessions can run PowerShell static analysis and shim logic tests without network access.
+The image provides **PowerShell 7.6.11 LTS** and **PSScriptAnalyzer 1.25.0** on Ubuntu 24.04 (`.NET 10` runtime-deps) so offline Hull sandbox sessions can run PowerShell static analysis and shim logic tests without network access.
 
 ## Trust Boundary
 
@@ -65,12 +65,12 @@ On networks that re-sign TLS, import the Windows root certificates into the mach
 | Base image (`mcr.microsoft.com/dotnet/runtime-deps:10.0-noble`) | `10.0-noble` (Ubuntu 24.04) | Multi-arch OCI index (`linux/amd64`, `linux/arm64`) | `sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545` |
 | PowerShell (`powershell-7.6.11-linux-x64.tar.gz`) | `7.6.11` LTS | `linux/amd64` (`x86_64`) | `8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798` |
 | PowerShell (`powershell-7.6.11-linux-arm64.tar.gz`) | `7.6.11` LTS | `linux/arm64` (`aarch64`) | `92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0` |
-| `PSScriptAnalyzer` (`PSScriptAnalyzer.1.24.0.nupkg`) | `1.24.0` | Arch-independent | `e86c97d44bb1bc8a1de35e753b85ea1d938f6f9f881639a181507e079bca4556` |
+| `PSScriptAnalyzer` (`PSScriptAnalyzer.1.25.0.nupkg`) | `1.25.0` | Arch-independent | `14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60` |
 
 Security and offline properties:
 
 - `build.sh` downloads both archives on the host over HTTPS (`curl --proto '=https' --tlsv1.2`) and verifies their SHA-256 digests before invoking `podman build --network=none`.
-- `Containerfile` mounts the archives read-only during `RUN`, verifies both SHA-256 digests a second time, extracts PowerShell to `/opt/microsoft/powershell/7` (`/usr/bin/pwsh`) and `PSScriptAnalyzer` to `/usr/local/share/powershell/Modules/PSScriptAnalyzer/1.24.0`, and runs an offline `Import-Module` + `Invoke-ScriptAnalyzer` check. No archives or CA bundles are left in any image layer.
+- `Containerfile` mounts the archives read-only during `RUN`, verifies both SHA-256 digests a second time, extracts PowerShell to `/opt/microsoft/powershell/7` (`/usr/bin/pwsh`) and `PSScriptAnalyzer` to `/usr/local/share/powershell/Modules/PSScriptAnalyzer/1.25.0`, and runs an offline `Import-Module` + `Invoke-ScriptAnalyzer` check. No archives or CA bundles are left in any image layer.
 - `POWERSHELL_TELEMETRY_OPTOUT=1` and `POWERSHELL_UPDATECHECK=Off` are set in the container environment.
 
 ## Maintainers: Updating Pins and Verification

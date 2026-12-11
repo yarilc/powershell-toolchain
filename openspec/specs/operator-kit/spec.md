@@ -37,7 +37,7 @@ On Linux, `build.sh` SHALL refuse root, rootful or remote Podman engines, unveri
 - **THEN** the build exits non-zero before downloading or building with an actionable error message
 
 ### Requirement: Schema 2 image-only toolchain recipe
-After a successful build, the kit SHALL atomically write a schema 2 image-only Hull recipe naming `powershell` at the kit version with `"default": false` and `"images": [{"local": "sha256:<64-hex>", "name": "localhost/powershell:<kit version>"}]`. Its `"check"` command SHALL run offline (`--network=none --pull=never`) to verify `PSScriptAnalyzer` `1.24.0`, and `"notes"` SHALL stay within Hull limits.
+After a successful build, the kit SHALL atomically write a schema 2 image-only Hull recipe naming `powershell` at the kit version with `"default": false` and `"images": [{"local": "sha256:<64-hex>", "name": "localhost/powershell:<kit version>"}]`. Its `"check"` command SHALL run offline (`--network=none --pull=never`) to verify `PSScriptAnalyzer` `1.25.0`, and `"notes"` SHALL stay within Hull limits.
 
 #### Scenario: Generated recipe passes offline check and registration contract
 - **WHEN** a build completes and writes `powershell-<kit version>.json`

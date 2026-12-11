@@ -15,7 +15,7 @@ VERSION = (KIT_DIR / "VERSION").read_text(encoding="utf-8").strip()
 
 PWSH_SHA256_X64 = "8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798"
 PWSH_SHA256_ARM64 = "92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0"
-PSSA_SHA256 = "e86c97d44bb1bc8a1de35e753b85ea1d938f6f9f881639a181507e079bca4556"
+PSSA_SHA256 = "14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60"
 FAKE_IMAGE_ID = "sha256:" + ("a" * 64)
 
 
@@ -138,7 +138,7 @@ exit 0
         )
         self.assertIn("--network=none", recipe["check"])
         self.assertIn("--pull=never", recipe["check"])
-        self.assertIn("PSScriptAnalyzer -RequiredVersion 1.24.0", recipe["check"][-1])
+        self.assertIn("PSScriptAnalyzer -RequiredVersion 1.25.0", recipe["check"][-1])
         self.assertLessEqual(len(recipe["notes"]), 10)
         for note in recipe["notes"]:
             self.assertLessEqual(len(note), 300)

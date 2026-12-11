@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Provide a self-contained, offline, dual-architecture (`x86_64` and `aarch64`) container image with PowerShell 7.6 LTS and PSScriptAnalyzer 1.24.0 so sandbox sessions can run PowerShell static analysis and logic tests without network access.
+Provide a self-contained, offline, dual-architecture (`x86_64` and `aarch64`) container image with PowerShell 7.6 LTS and PSScriptAnalyzer 1.25.0 so sandbox sessions can run PowerShell static analysis and logic tests without network access.
 
 ## Requirements
 
 ### Requirement: PowerShell 7.6 LTS and PSScriptAnalyzer runtime
-The image SHALL provide PowerShell `7.6.11` LTS (`pwsh` on default `PATH`) and the `PSScriptAnalyzer` module version `1.24.0` installed on the default `PSModulePath` on Ubuntu 24.04 with `.NET 10` runtime dependencies and standard POSIX utilities (`/bin/sh`, `base64`, `tr`, `chmod`, `mkdir`, `cat`).
+The image SHALL provide PowerShell `7.6.11` LTS (`pwsh` on default `PATH`) and the `PSScriptAnalyzer` module version `1.25.0` installed on the default `PSModulePath` on Ubuntu 24.04 with `.NET 10` runtime dependencies and standard POSIX utilities (`/bin/sh`, `base64`, `tr`, `chmod`, `mkdir`, `cat`).
 
 #### Scenario: PowerShell and PSScriptAnalyzer load offline
-- **WHEN** a container of the image runs with `--network=none` and executes `pwsh -NoProfile -NonInteractive -Command 'Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0'`
-- **THEN** the command succeeds, reports PowerShell `7.6.11`, and loads `PSScriptAnalyzer` `1.24.0`
+- **WHEN** a container of the image runs with `--network=none` and executes `pwsh -NoProfile -NonInteractive -Command 'Import-Module PSScriptAnalyzer -RequiredVersion 1.25.0'`
+- **THEN** the command succeeds, reports PowerShell `7.6.11`, and loads `PSScriptAnalyzer` `1.25.0`
 
 #### Scenario: Static analysis catches findings offline
 - **WHEN** a container of the image runs `Invoke-ScriptAnalyzer -Severity Warning, Error` with `--network=none` on a script containing an unused variable
@@ -22,7 +22,7 @@ The image SHALL provide PowerShell `7.6.11` LTS (`pwsh` on default `PATH`) and t
 - **THEN** the stubs execute cleanly inside the container while a mounted checkout stays read-only
 
 ### Requirement: Pinned dual-architecture reproducible inputs
-Every build for `x86_64` or `aarch64` SHALL start from the pinned multi-arch `mcr.microsoft.com/dotnet/runtime-deps:10.0-noble` OCI index (`sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545`) and install the pinned PowerShell `7.6.11` archive and `PSScriptAnalyzer` `1.24.0` package. Every archive SHA-256 SHALL be verified on the host and inside the `--network=none` build, failing before tagging on mismatch.
+Every build for `x86_64` or `aarch64` SHALL start from the pinned multi-arch `mcr.microsoft.com/dotnet/runtime-deps:10.0-noble` OCI index (`sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545`) and install the pinned PowerShell `7.6.11` archive and `PSScriptAnalyzer` `1.25.0` package. Every archive SHA-256 SHALL be verified on the host and inside the `--network=none` build, failing before tagging on mismatch.
 
 #### Scenario: Multi-arch base OCI index
 - **WHEN** a maintainer or operator inspects `Containerfile`
@@ -37,7 +37,7 @@ The image SHALL record the kit version, base image digest, PowerShell version, a
 
 #### Scenario: Operator inspects built image labels
 - **WHEN** an operator inspects OCI labels of `localhost/powershell:<version>`
-- **THEN** the labels report the kit version, base image digest, PowerShell `7.6.11`, and `PSScriptAnalyzer` `1.24.0`
+- **THEN** the labels report the kit version, base image digest, PowerShell `7.6.11`, and `PSScriptAnalyzer` `1.25.0`
 
 #### Scenario: Offline execution without update stalls
 - **WHEN** `pwsh` runs inside the image with `--network=none`
