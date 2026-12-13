@@ -34,10 +34,10 @@ function Initialize-TempWorkdir {
     return $dir
 }
 
-function Invoke-BuildPs1([string[]]$Arguments, [hashtable]$EnvOverrides) {
+function Invoke-BuildPs1([string[]]$Arguments, [hashtable]$EnvOverrides, [string]$Script = $script:buildPs1) {
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $pwshExe
-    $escaped = @('-NoProfile', '-NonInteractive', '-File', ('"' + $buildPs1 + '"'))
+    $escaped = @('-NoProfile', '-NonInteractive', '-File', ('"' + $Script + '"'))
     foreach ($arg in $Arguments) {
         $escaped += ('"' + $arg + '"')
     }
@@ -108,9 +108,8 @@ Invoke-TestCase 'Refuses a kit placed directly in the home directory without tes
         foreach ($name in @('build.ps1', 'build.sh', 'VERSION')) {
             Copy-Item -LiteralPath (Join-Path $kitDir $name) -Destination $kitCopy
         }
-        $buildPs1 = Join-Path $kitCopy 'build.ps1'
         $localAppData = Join-Path (Join-Path $fakeHome 'AppData') 'Local'
-        $res = Invoke-BuildPs1 @() @{ LOCALAPPDATA = $localAppData }
+        $res = Invoke-BuildPs1 @() @{ LOCALAPPDATA = $localAppData } (Join-Path $kitCopy 'build.ps1')
         $expected = 'the kit has no tests directory (' + (Join-Path $kitCopy 'tests') + '); move the kit into a subdirectory such as C:\Kits\ and run the build again'
         Assert-True ($res.Code -ne 0) 'Expected non-zero exit code'
         Assert-True ($res.Stderr.Contains($expected)) ('Unexpected stderr: ' + $res.Stderr)
