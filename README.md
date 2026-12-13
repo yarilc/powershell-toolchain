@@ -8,17 +8,44 @@ The image provides **PowerShell 7.6.11 LTS** and **PSScriptAnalyzer 1.25.0** on 
 
 Keep this kit and its generated recipes **outside** any sandbox workspace:
 
-- Clone `powershell-toolchain` in an operator directory outside your sandbox workspaces (for example `~/kits/powershell-toolchain` on Linux/macOS or `C:\Kits\powershell-toolchain` on Windows).
+- Extract the kit's release under a kit directory outside your sandbox workspaces (for example `~/kits/powershell-toolchain-v1.0.0` on Linux/macOS or `C:\Kits\powershell-toolchain-v1.0.0` on Windows), as the sections below show.
 - Build scripts refuse `--recipe-dir` / `-RecipeDir` paths inside the kit or backed by symlinks.
 - The build scripts never mutate the sandbox toolchain library; they write `powershell-<version>.json` and print the exact `hull-core --hull-toolchain add` registration command.
 
 ## Operators
 
+### Releases
+
+Install the kit from its [GitHub Releases](https://github.com/yarilc/powershell-toolchain/releases), not from a clone: `main` can hold changes that no release has smoke-tested yet. Each release publishes the kit in two formats, `powershell-toolchain-vX.Y.Z.tar.gz` and `powershell-toolchain-vX.Y.Z.zip`, with `SHA256SUMS` and a build provenance attestation for each archive. The archive holds everything the operator steps below use; tests, planning files and CI configuration stay in the repository.
+
+The steps below install version `1.0.0`, the version of this README. Before you run the archive's files, verify both:
+- **Checksum:** detects a damaged or incomplete download.
+- **Attestation:** `gh attestation verify` checks, with the [GitHub CLI](https://cli.github.com/), that the archive was built by this repository's release workflow. If you cannot install the GitHub CLI, the checksum alone still detects a damaged download, but it does not prove where the archive came from.
+
+Each archive extracts into its own versioned directory, such as `powershell-toolchain-v1.0.0/`. Extract it under a kit directory such as `~/kits/` or `C:\Kits\`, never directly in your home directory: `build.sh` and `build.ps1` stop there and ask you to move the kit into a subdirectory.
+
 ### Linux and WSL2 (`x86_64` / `aarch64`)
 
 Prerequisites: rootless `podman`, `curl`, `sha256sum`, `python3`, and network access to `mcr.microsoft.com`, `github.com`, and `www.powershellgallery.com`.
 
+#### Install from a release
+
+Download the release into `~/kits`, verify it and extract it:
+
 ```bash
+mkdir -p ~/kits && cd ~/kits
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/powershell-toolchain-v1.0.0.tar.gz
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/SHA256SUMS
+grep ' powershell-toolchain-v1.0.0.tar.gz$' SHA256SUMS | sha256sum -c -
+gh attestation verify powershell-toolchain-v1.0.0.tar.gz --repo yarilc/powershell-toolchain \
+  --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
+tar -xzf powershell-toolchain-v1.0.0.tar.gz
+```
+
+Then build from the extracted directory:
+
+```bash
+cd ~/kits/powershell-toolchain-v1.0.0
 ./build.sh
 ```
 
@@ -27,17 +54,36 @@ Options:
 - `--recipe-dir DIR` — output directory for `powershell-1.0.0.json` (default: `${XDG_CONFIG_HOME:-$HOME/.config}/powershell-toolchain`).
 - `--ca-bundle FILE` — custom CA bundle passed to `curl --cacert` for HTTPS downloads behind a TLS-inspecting proxy.
 
-Register the generated recipe using the command printed at the end of `./build.sh`, then verify the image offline:
+Register the generated recipe with the command printed at the end of `./build.sh`. With the kit in `~/kits/powershell-toolchain-v1.0.0` it reads:
 
 ```bash
-./tests/smoke.sh
+cd /home/me/kits/powershell-toolchain-v1.0.0 && hull-core --hull-toolchain add /home/me/.config/powershell-toolchain/powershell-1.0.0.json
 ```
+
+Run it as printed, not from `~`: the wrappers refuse a recipe inside the directory they run from.
 
 ### macOS (Apple Silicon)
 
-Prerequisites: Podman installed and the `hull` Podman Machine initialized via `--hull-setup`.
+Prerequisites: Podman installed and the `hull` Podman Machine initialized via `--hull-setup`. Keep the kit and the recipe directory under your home directory, which the machine shares at the same path.
+
+#### Install from a release
+
+From a native macOS terminal, download the release into `~/kits`, verify it and extract it (macOS uses `shasum -a 256` for the checksum):
 
 ```bash
+mkdir -p ~/kits && cd ~/kits
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/powershell-toolchain-v1.0.0.tar.gz
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/SHA256SUMS
+grep ' powershell-toolchain-v1.0.0.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+gh attestation verify powershell-toolchain-v1.0.0.tar.gz --repo yarilc/powershell-toolchain \
+  --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
+tar -xzf powershell-toolchain-v1.0.0.tar.gz
+```
+
+Then build from the extracted directory:
+
+```bash
+cd ~/kits/powershell-toolchain-v1.0.0
 ./build.sh
 ```
 
@@ -47,17 +93,61 @@ Pass `--machine NAME` (or set `HULL_CORE_MACOS_MACHINE`) if your wrappers use a 
 
 ### Windows (PowerShell 5.1 and PowerShell 7)
 
-Prerequisites: Podman Desktop installed and the `hull` Podman Machine initialized via `--hull-install` / `--hull-setup`. Keep both the kit and the recipe directory on a local drive letter (UNC paths are refused).
+Prerequisites: Podman Desktop installed and the `hull` Podman Machine initialized via `--hull-install` / `--hull-setup`; Windows PowerShell 5.1 or PowerShell 7 allowing local scripts (for example `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`). Keep both the kit and the recipe directory on a local drive letter (UNC paths are refused).
+
+#### Install from a release
+
+From PowerShell, download the release into `C:\Kits`, compare the archive with its `SHA256SUMS` line, verify its attestation and extract it:
 
 ```powershell
+New-Item -ItemType Directory -Force -Path C:\Kits | Out-Null
+Set-Location -LiteralPath C:\Kits
+Invoke-WebRequest -UseBasicParsing -OutFile powershell-toolchain-v1.0.0.zip -Uri https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/powershell-toolchain-v1.0.0.zip
+Invoke-WebRequest -UseBasicParsing -OutFile SHA256SUMS -Uri https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/SHA256SUMS
+$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath powershell-toolchain-v1.0.0.zip).Hash.ToLowerInvariant()
+if (-not (Get-Content -LiteralPath SHA256SUMS | Where-Object { $_ -eq "$hash  powershell-toolchain-v1.0.0.zip" })) { throw 'powershell-toolchain-v1.0.0.zip does not match SHA256SUMS' }
+gh attestation verify powershell-toolchain-v1.0.0.zip --repo yarilc/powershell-toolchain --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
+Expand-Archive -LiteralPath powershell-toolchain-v1.0.0.zip -DestinationPath C:\Kits
+```
+
+If you downloaded the archive with a browser instead, Windows marks the extracted scripts as downloaded from the internet and `RemoteSigned` refuses to run them. After verifying the archive, unblock them once:
+
+```powershell
+Get-ChildItem -LiteralPath C:\Kits\powershell-toolchain-v1.0.0 -Recurse | Unblock-File
+```
+
+Then build from the extracted directory:
+
+```powershell
+Set-Location -LiteralPath C:\Kits\powershell-toolchain-v1.0.0
 .\build.ps1
 ```
 
-`build.ps1` joins the shared Windows `hull` machine lease, delegates the build to `build.sh` inside the machine via `podman machine ssh`, verifies `%LOCALAPPDATA%\powershell-toolchain\powershell-1.0.0.json`, releases the lease, and prints the Windows PowerShell registration commands.
+`build.ps1` joins the shared Windows `hull` machine lease, delegates the build to `build.sh` inside the machine via `podman machine ssh`, verifies `%LOCALAPPDATA%\powershell-toolchain\powershell-1.0.0.json`, releases the lease, and prints the Windows PowerShell registration commands. With the kit in `C:\Kits\powershell-toolchain-v1.0.0` they read:
+
+```powershell
+Set-Location -LiteralPath 'C:\Kits\powershell-toolchain-v1.0.0'
+hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\powershell-toolchain\powershell-1.0.0.json'
+```
+
+Run them as printed, not from your home folder.
 
 On Windows the build sets the read-only attribute on each toolchain recipe it publishes, because the sandbox sees DrvFS files without it as group- and world-writable and refuses them; run the printed `--hull-toolchain add` command as is, without changing attributes or permissions. A rebuild replaces a read-only recipe and leaves the new one read-only; if the build fails, an existing recipe keeps its attribute.
 
 On networks that re-sign TLS, import the Windows root certificates into the machine once with `podman machine set --import-native-ca`.
+
+## Verifying an installation
+
+After registration, the wrappers run the recipe's offline check, which imports `PSScriptAnalyzer` in the image without network. Run it again from the host with any wrapper:
+
+```bash
+hull-core --hull-toolchain verify powershell
+```
+
+## Upgrading and rolling back
+
+- **Upgrading:** install the new release next to the current one, as in your platform's section, for example into `~/kits/powershell-toolchain-vX.Y.Z/` or `C:\Kits\powershell-toolchain-vX.Y.Z\`. Run its `./build.sh` or `.\build.ps1` and the printed `--hull-toolchain add` command; the new version replaces `powershell`. Close the sessions that have a container engine before registering a new version. Keep the previous directory until you no longer need to roll back, then delete it with its archive.
+- **Rolling back:** in the previous version's directory, run `./build.sh` or `.\build.ps1` again, then its printed command. This registers the previous recipe again.
 
 ## Architecture and Pinned Inputs
 
@@ -75,7 +165,26 @@ Security and offline properties:
 - `Containerfile` mounts the archives read-only during `RUN`, verifies both SHA-256 digests a second time, extracts PowerShell to `/opt/microsoft/powershell/7` (`/usr/bin/pwsh`) and `PSScriptAnalyzer` to `/usr/local/share/powershell/Modules/PSScriptAnalyzer/1.25.0`, and runs an offline `Import-Module` + `Invoke-ScriptAnalyzer` check. No archives or CA bundles are left in any image layer.
 - `POWERSHELL_TELEMETRY_OPTOUT=1` and `POWERSHELL_UPDATECHECK=Off` are set in the container environment.
 
-## Maintainers: Updating Pins and Verification
+## Maintainers: working from a clone
+
+Kit maintainers work from a clone of `main`, which can hold unreleased changes:
+
+```bash
+git clone https://github.com/yarilc/powershell-toolchain.git ~/kits/powershell-toolchain
+cd ~/kits/powershell-toolchain
+```
+
+Update the clone with `git pull`. Build and register from the clone as an operator does from a release. If the kit is cloned directly inside `~` (`~/powershell-toolchain`), the printed commands enter the kit's `tests` directory so that `add` passes the location check even with worktree scope enabled.
+
+### Session smoke test
+
+After registering the recipe built from the clone, run the offline smoke test from the clone:
+
+```bash
+./tests/smoke.sh
+```
+
+### Updating pins and verification
 
 1. Update `VERSION` for any image change.
 2. Fetch the new multi-arch OCI index digest for `mcr.microsoft.com/dotnet/runtime-deps:10.0-noble` and update `Containerfile` and `build.sh` (`BASE_DIGEST`), plus `tests/smoke.sh`.
@@ -89,21 +198,9 @@ Security and offline properties:
    ```
 6. On a host with network access, run `./build.sh` (or `.\build.ps1` on Windows), register the recipe, and run `./tests/smoke.sh`.
 
-## Releases
+### Releasing
 
-Each kit version is published as a GitHub Release of
-[`yarilc/powershell-toolchain`](https://github.com/yarilc/powershell-toolchain/releases) with a source
-archive in two formats (`powershell-toolchain-vX.Y.Z.tar.gz` and `.zip`), `SHA256SUMS` and
-a build provenance attestation for each file. Download the archive and
-`SHA256SUMS`, then verify them before use:
-
-```bash
-sha256sum -c --ignore-missing SHA256SUMS
-gh attestation verify powershell-toolchain-vX.Y.Z.tar.gz --repo yarilc/powershell-toolchain
-```
-
-The archive holds the files an operator needs to build and register the
-toolchain; tests, planning files and CI configuration stay in the repository.
+A release bumps `VERSION` and updates this README's release names, download paths and printed examples to the new version in the same commit: the release packaging refuses a README that names another version.
 
 Before a version is tagged, an operator runs the offline smoke tests
 (`tests/smoke.sh`) in Hull sessions on x86_64 and on aarch64 and records both runs in

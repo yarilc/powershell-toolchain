@@ -272,5 +272,65 @@ recipe.write_text(json.dumps({{
         self.assertIn("hull-core --hull-toolchain add", res.stdout)
 
 
+    def test_kit_in_home_without_tests_directory_is_refused(self) -> None:
+        self.install_linux_stubs(arch="x86_64")
+        home = self.root / "home"
+        kit_copy = home / f"powershell-toolchain-v{VERSION}"
+        kit_copy.mkdir(parents=True)
+        for name in ("build.sh", "Containerfile", "VERSION"):
+            shutil.copy2(KIT_DIR / name, kit_copy / name)
+        env = self.base_env()
+        env["HOME"] = str(home)
+        env.pop("XDG_CONFIG_HOME", None)
+        res = subprocess.run(
+            ["bash", str(kit_copy / "build.sh")], env=env, capture_output=True, text=True, check=False
+        )
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn(
+            f"the kit has no tests directory ({kit_copy / 'tests'}); move the kit into a subdirectory such as ~/kits/ "
+            "and run the build again",
+            res.stderr,
+        )
+        self.assertEqual(sorted(path.name for path in home.iterdir()), [kit_copy.name])
+        self.assertFalse(self.log_file.exists() and "podman build" in self.log_file.read_text(encoding="utf-8"))
+
+
+class TestReadme(unittest.TestCase):
+    def test_readme_installs_the_release_of_version(self) -> None:
+        kit = "powershell-toolchain"
+        text = (KIT_DIR / "README.md").read_text(encoding="utf-8")
+        operator, heading, maintainers = text.partition("\n## Maintainers: working from a clone\n")
+        self.assertTrue(heading, "missing maintainer section")
+        for repo_only in ("git clone", "git pull", "tests/", "tests\\", "unittest", "this checkout"):
+            with self.subTest(repo_only=repo_only):
+                self.assertNotIn(repo_only, operator)
+        self.assertIn(f"git clone https://github.com/yarilc/{kit}.git", maintainers)
+        self.assertIn("./tests/smoke.sh", maintainers)
+        download = f"https://github.com/yarilc/{kit}/releases/download/v{VERSION}/"
+        attestation = f"--signer-workflow yarilc/{kit}/.github/workflows/release.yml"
+        sections = {
+            "### Linux and WSL2": (f"{download}{kit}-v{VERSION}.tar.gz", "| sha256sum -c -", f"cd ~/kits/{kit}-v{VERSION}"),
+            "### macOS (Apple Silicon)": (f"{download}{kit}-v{VERSION}.tar.gz", "| shasum -a 256 -c -",
+                                          f"cd ~/kits/{kit}-v{VERSION}"),
+            "### Windows (PowerShell 5.1 and PowerShell 7)": (
+                f"{download}{kit}-v{VERSION}.zip", "Get-FileHash", "Unblock-File",
+                f"Set-Location -LiteralPath C:\\Kits\\{kit}-v{VERSION}"),
+        }
+        starts = {title: operator.index(title) for title in sections}
+        for title, start in starts.items():
+            end = min([operator.index("\n## ", start)] + [other for other in starts.values() if other > start])
+            section = operator[start:end]
+            for expected in ("#### Install from a release", f"{download}SHA256SUMS", "gh attestation verify",
+                             attestation, *sections[title]):
+                with self.subTest(section=title, expected=expected):
+                    self.assertIn(expected, section)
+        for expected in (f"cd /home/me/kits/{kit}-v{VERSION} && hull-core --hull-toolchain add",
+                         f"Set-Location -LiteralPath 'C:\\Kits\\{kit}-v{VERSION}'",
+                         "does not prove where the archive came from", "## Upgrading and rolling back",
+                         "hull-core --hull-toolchain verify powershell"):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, operator)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -99,6 +99,27 @@ Invoke-TestCase 'Refuses invalid machine name' {
     }
 }
 
+Invoke-TestCase 'Refuses a kit placed directly in the home directory without tests' {
+    $work = Initialize-TempWorkdir
+    try {
+        $fakeHome = Join-Path $work 'home'
+        $kitCopy = Join-Path $fakeHome 'powershell-toolchain-v1.0.0'
+        [void][IO.Directory]::CreateDirectory($kitCopy)
+        foreach ($name in @('build.ps1', 'build.sh', 'VERSION')) {
+            Copy-Item -LiteralPath (Join-Path $kitDir $name) -Destination $kitCopy
+        }
+        $buildPs1 = Join-Path $kitCopy 'build.ps1'
+        $localAppData = Join-Path (Join-Path $fakeHome 'AppData') 'Local'
+        $res = Invoke-BuildPs1 @() @{ LOCALAPPDATA = $localAppData }
+        $expected = 'the kit has no tests directory (' + (Join-Path $kitCopy 'tests') + '); move the kit into a subdirectory such as C:\Kits\ and run the build again'
+        Assert-True ($res.Code -ne 0) 'Expected non-zero exit code'
+        Assert-True ($res.Stderr.Contains($expected)) ('Unexpected stderr: ' + $res.Stderr)
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $localAppData 'powershell-toolchain'))) 'recipe directory written'
+    } finally {
+        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Write-Output ''
 Write-Output ('Summary: ' + $passed + ' passed, ' + $failed + ' failed')
 if ($failed -gt 0) {
