@@ -103,7 +103,7 @@ Invoke-TestCase 'Refuses a kit placed directly in the home directory without tes
     $work = Initialize-TempWorkdir
     try {
         $fakeHome = Join-Path $work 'home'
-        $kitCopy = Join-Path $fakeHome 'powershell-toolchain-v1.0.0'
+        $kitCopy = Join-Path $fakeHome 'powershell-toolchain-v1.1.0'
         [void][IO.Directory]::CreateDirectory($kitCopy)
         foreach ($name in @('build.ps1', 'build.sh', 'VERSION')) {
             Copy-Item -LiteralPath (Join-Path $kitDir $name) -Destination $kitCopy

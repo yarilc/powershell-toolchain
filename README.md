@@ -1,6 +1,6 @@
 # powershell-toolchain
 
-Standalone, dual-architecture (`x86_64` and `aarch64`) image-only Hull toolchain kit that builds `localhost/powershell:1.0.0` locally without an image registry.
+Standalone, dual-architecture (`x86_64` and `aarch64`) image-only Hull toolchain kit that builds `localhost/powershell:1.1.0` locally without an image registry.
 
 The image provides **PowerShell 7.6.11 LTS** and **PSScriptAnalyzer 1.25.0** on Ubuntu 24.04 (`.NET 10` runtime-deps) so offline Hull sandbox sessions can run PowerShell static analysis and shim logic tests without network access.
 
@@ -8,7 +8,7 @@ The image provides **PowerShell 7.6.11 LTS** and **PSScriptAnalyzer 1.25.0** on 
 
 Keep this kit and its generated recipes **outside** any sandbox workspace:
 
-- Extract the kit's release under a kit directory outside your sandbox workspaces (for example `~/kits/powershell-toolchain-v1.0.0` on Linux/macOS or `C:\Kits\powershell-toolchain-v1.0.0` on Windows), as the sections below show.
+- Extract the kit's release under a kit directory outside your sandbox workspaces (for example `~/kits/powershell-toolchain-v1.1.0` on Linux/macOS or `C:\Kits\powershell-toolchain-v1.1.0` on Windows), as the sections below show.
 - Build scripts refuse `--recipe-dir` / `-RecipeDir` paths inside the kit or backed by symlinks.
 - The build scripts never mutate the sandbox toolchain library; they write `powershell-<version>.json` and print the exact `hull-core --hull-toolchain add` registration command.
 
@@ -20,11 +20,11 @@ Every sandbox wrapper (`hull-core`, `hull-amber`, `hull-cobalt`, `hull-jade`, `h
 
 Install the kit from its [GitHub Releases](https://github.com/yarilc/powershell-toolchain/releases), not from a clone: `main` can hold changes that no release has smoke-tested yet. Each release publishes the kit in two formats, `powershell-toolchain-vX.Y.Z.tar.gz` and `powershell-toolchain-vX.Y.Z.zip`, with `SHA256SUMS` and a build provenance attestation for each archive. The archive holds everything the operator steps below use; tests, planning files and CI configuration stay in the repository.
 
-The steps below install version `1.0.0`, the version of this README. Before you run the archive's files, verify both:
+The steps below install version `1.1.0`, the version of this README. Before you run the archive's files, verify both:
 - **Checksum:** detects a damaged or incomplete download.
 - **Attestation:** `gh attestation verify` checks, with the [GitHub CLI](https://cli.github.com/), that the archive was built by this repository's release workflow. If you cannot install the GitHub CLI, the checksum alone still detects a damaged download, but it does not prove where the archive came from.
 
-Each archive extracts into its own versioned directory, such as `powershell-toolchain-v1.0.0/`. Extract it under a kit directory such as `~/kits/` or `C:\Kits\`, never directly in your home directory: `build.sh` and `build.ps1` stop there and ask you to move the kit into a subdirectory.
+Each archive extracts into its own versioned directory, such as `powershell-toolchain-v1.1.0/`. Extract it under a kit directory such as `~/kits/` or `C:\Kits\`, never directly in your home directory: `build.sh` and `build.ps1` stop there and ask you to move the kit into a subdirectory.
 
 ### Linux and WSL2 (`x86_64` / `aarch64`)
 
@@ -36,30 +36,30 @@ Download the release into `~/kits`, verify it and extract it:
 
 ```bash
 mkdir -p ~/kits && cd ~/kits
-curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/powershell-toolchain-v1.0.0.tar.gz
-curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/SHA256SUMS
-grep ' powershell-toolchain-v1.0.0.tar.gz$' SHA256SUMS | sha256sum -c -
-gh attestation verify powershell-toolchain-v1.0.0.tar.gz --repo yarilc/powershell-toolchain \
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.1.0/powershell-toolchain-v1.1.0.tar.gz
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.1.0/SHA256SUMS
+grep ' powershell-toolchain-v1.1.0.tar.gz$' SHA256SUMS | sha256sum -c -
+gh attestation verify powershell-toolchain-v1.1.0.tar.gz --repo yarilc/powershell-toolchain \
   --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
-tar -xzf powershell-toolchain-v1.0.0.tar.gz
+tar -xzf powershell-toolchain-v1.1.0.tar.gz
 ```
 
 Then build from the extracted directory:
 
 ```bash
-cd ~/kits/powershell-toolchain-v1.0.0
+cd ~/kits/powershell-toolchain-v1.1.0
 ./build.sh
 ```
 
 Options:
 
-- `--recipe-dir DIR` — output directory for `powershell-1.0.0.json` (default: `${XDG_CONFIG_HOME:-$HOME/.config}/powershell-toolchain`).
+- `--recipe-dir DIR` — output directory for `powershell-1.1.0.json` (default: `${XDG_CONFIG_HOME:-$HOME/.config}/powershell-toolchain`).
 - `--ca-bundle FILE` — custom CA bundle passed to `curl --cacert` for HTTPS downloads behind a TLS-inspecting proxy.
 
-Register the generated recipe with the command printed at the end of `./build.sh`. With the kit in `~/kits/powershell-toolchain-v1.0.0` it reads:
+Register the generated recipe with the command printed at the end of `./build.sh`. With the kit in `~/kits/powershell-toolchain-v1.1.0` it reads:
 
 ```bash
-cd /home/me/kits/powershell-toolchain-v1.0.0 && hull-core --hull-toolchain add /home/me/.config/powershell-toolchain/powershell-1.0.0.json
+cd /home/me/kits/powershell-toolchain-v1.1.0 && hull-core --hull-toolchain add /home/me/.config/powershell-toolchain/powershell-1.1.0.json
 ```
 
 Run it as printed, not from `~`: the wrappers refuse a recipe inside the directory they run from.
@@ -74,22 +74,22 @@ From a native macOS terminal, download the release into `~/kits`, verify it and 
 
 ```bash
 mkdir -p ~/kits && cd ~/kits
-curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/powershell-toolchain-v1.0.0.tar.gz
-curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/SHA256SUMS
-grep ' powershell-toolchain-v1.0.0.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-gh attestation verify powershell-toolchain-v1.0.0.tar.gz --repo yarilc/powershell-toolchain \
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.1.0/powershell-toolchain-v1.1.0.tar.gz
+curl -fLO https://github.com/yarilc/powershell-toolchain/releases/download/v1.1.0/SHA256SUMS
+grep ' powershell-toolchain-v1.1.0.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+gh attestation verify powershell-toolchain-v1.1.0.tar.gz --repo yarilc/powershell-toolchain \
   --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
-tar -xzf powershell-toolchain-v1.0.0.tar.gz
+tar -xzf powershell-toolchain-v1.1.0.tar.gz
 ```
 
 Then build from the extracted directory:
 
 ```bash
-cd ~/kits/powershell-toolchain-v1.0.0
+cd ~/kits/powershell-toolchain-v1.1.0
 ./build.sh
 ```
 
-`build.sh` joins the shared `hull` machine lease (`tools/machine_lease.py`), starts the machine if stopped, runs the Linux build inside the machine via `podman machine ssh`, verifies `${XDG_CONFIG_HOME:-$HOME/.config}/powershell-toolchain/powershell-1.0.0.json`, releases the lease, and prints the macOS registration command.
+`build.sh` joins the shared `hull` machine lease (`tools/machine_lease.py`), starts the machine if stopped, runs the Linux build inside the machine via `podman machine ssh`, verifies `${XDG_CONFIG_HOME:-$HOME/.config}/powershell-toolchain/powershell-1.1.0.json`, releases the lease, and prints the macOS registration command.
 
 Pass `--machine NAME` (or set `HULL_CORE_MACOS_MACHINE`) if your wrappers use a non-default machine name.
 
@@ -104,32 +104,32 @@ From PowerShell, download the release into `C:\Kits`, compare the archive with i
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\Kits | Out-Null
 Set-Location -LiteralPath C:\Kits
-Invoke-WebRequest -UseBasicParsing -OutFile powershell-toolchain-v1.0.0.zip -Uri https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/powershell-toolchain-v1.0.0.zip
-Invoke-WebRequest -UseBasicParsing -OutFile SHA256SUMS -Uri https://github.com/yarilc/powershell-toolchain/releases/download/v1.0.0/SHA256SUMS
-$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath powershell-toolchain-v1.0.0.zip).Hash.ToLowerInvariant()
-if (-not (Get-Content -LiteralPath SHA256SUMS | Where-Object { $_ -eq "$hash  powershell-toolchain-v1.0.0.zip" })) { throw 'powershell-toolchain-v1.0.0.zip does not match SHA256SUMS' }
-gh attestation verify powershell-toolchain-v1.0.0.zip --repo yarilc/powershell-toolchain --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
-Expand-Archive -LiteralPath powershell-toolchain-v1.0.0.zip -DestinationPath C:\Kits
+Invoke-WebRequest -UseBasicParsing -OutFile powershell-toolchain-v1.1.0.zip -Uri https://github.com/yarilc/powershell-toolchain/releases/download/v1.1.0/powershell-toolchain-v1.1.0.zip
+Invoke-WebRequest -UseBasicParsing -OutFile SHA256SUMS -Uri https://github.com/yarilc/powershell-toolchain/releases/download/v1.1.0/SHA256SUMS
+$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath powershell-toolchain-v1.1.0.zip).Hash.ToLowerInvariant()
+if (-not (Get-Content -LiteralPath SHA256SUMS | Where-Object { $_ -eq "$hash  powershell-toolchain-v1.1.0.zip" })) { throw 'powershell-toolchain-v1.1.0.zip does not match SHA256SUMS' }
+gh attestation verify powershell-toolchain-v1.1.0.zip --repo yarilc/powershell-toolchain --signer-workflow yarilc/powershell-toolchain/.github/workflows/release.yml
+Expand-Archive -LiteralPath powershell-toolchain-v1.1.0.zip -DestinationPath C:\Kits
 ```
 
 If you downloaded the archive with a browser instead, Windows marks the extracted scripts as downloaded from the internet and `RemoteSigned` refuses to run them. After verifying the archive, unblock them once:
 
 ```powershell
-Get-ChildItem -LiteralPath C:\Kits\powershell-toolchain-v1.0.0 -Recurse | Unblock-File
+Get-ChildItem -LiteralPath C:\Kits\powershell-toolchain-v1.1.0 -Recurse | Unblock-File
 ```
 
 Then build from the extracted directory:
 
 ```powershell
-Set-Location -LiteralPath C:\Kits\powershell-toolchain-v1.0.0
+Set-Location -LiteralPath C:\Kits\powershell-toolchain-v1.1.0
 .\build.ps1
 ```
 
-`build.ps1` joins the shared Windows `hull` machine lease, delegates the build to `build.sh` inside the machine via `podman machine ssh`, verifies `%LOCALAPPDATA%\powershell-toolchain\powershell-1.0.0.json`, releases the lease, and prints the Windows PowerShell registration commands. With the kit in `C:\Kits\powershell-toolchain-v1.0.0` they read:
+`build.ps1` joins the shared Windows `hull` machine lease, delegates the build to `build.sh` inside the machine via `podman machine ssh`, verifies `%LOCALAPPDATA%\powershell-toolchain\powershell-1.1.0.json`, releases the lease, and prints the Windows PowerShell registration commands. With the kit in `C:\Kits\powershell-toolchain-v1.1.0` they read:
 
 ```powershell
-Set-Location -LiteralPath 'C:\Kits\powershell-toolchain-v1.0.0'
-hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\powershell-toolchain\powershell-1.0.0.json'
+Set-Location -LiteralPath 'C:\Kits\powershell-toolchain-v1.1.0'
+hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\powershell-toolchain\powershell-1.1.0.json'
 ```
 
 Run them as printed, not from your home folder.
@@ -155,7 +155,7 @@ hull-core --hull-toolchain verify powershell
 
 | Component | Version / Tag | Architecture | Pinned SHA-256 |
 | --- | --- | --- | --- |
-| Kit (`VERSION`) | `1.0.0` | `x86_64`, `aarch64` | — |
+| Kit (`VERSION`) | `1.1.0` | `x86_64`, `aarch64` | — |
 | Base image (`mcr.microsoft.com/dotnet/runtime-deps:10.0-noble`) | `10.0-noble` (Ubuntu 24.04) | Multi-arch OCI index (`linux/amd64`, `linux/arm64`) | `sha256:77715ec065db6f182bcccc57fe46b35d526b81d31c0bb0ff951ade2d2adcd414` |
 | PowerShell (`powershell-7.6.11-linux-x64.tar.gz`) | `7.6.11` LTS | `linux/amd64` (`x86_64`) | `8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798` |
 | PowerShell (`powershell-7.6.11-linux-arm64.tar.gz`) | `7.6.11` LTS | `linux/arm64` (`aarch64`) | `92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0` |
