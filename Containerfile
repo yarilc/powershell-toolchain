@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.4
 FROM mcr.microsoft.com/dotnet/runtime-deps@sha256:77715ec065db6f182bcccc57fe46b35d526b81d31c0bb0ff951ade2d2adcd414
 
-ARG KIT_VERSION=1.0.0
+ARG KIT_VERSION=1.1.0
 ARG BASE_DIGEST=sha256:77715ec065db6f182bcccc57fe46b35d526b81d31c0bb0ff951ade2d2adcd414
 ARG POWERSHELL_VERSION=7.6.11
 ARG PSSA_VERSION=1.25.0
