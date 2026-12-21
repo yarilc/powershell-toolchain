@@ -14,6 +14,8 @@ Keep this kit and its generated recipes **outside** any sandbox workspace:
 
 ## Operators
 
+Every sandbox wrapper (`hull-core`, `hull-amber`, `hull-cobalt`, `hull-jade`, `hull-opal`, `hull-quartz`, or `hull-slate`) shares one host toolchain library; any wrapper works in place of `hull-core` in the registration commands below.
+
 ### Releases
 
 Install the kit from its [GitHub Releases](https://github.com/yarilc/powershell-toolchain/releases), not from a clone: `main` can hold changes that no release has smoke-tested yet. Each release publishes the kit in two formats, `powershell-toolchain-vX.Y.Z.tar.gz` and `powershell-toolchain-vX.Y.Z.zip`, with `SHA256SUMS` and a build provenance attestation for each archive. The archive holds everything the operator steps below use; tests, planning files and CI configuration stay in the repository.
@@ -154,7 +156,7 @@ hull-core --hull-toolchain verify powershell
 | Component | Version / Tag | Architecture | Pinned SHA-256 |
 | --- | --- | --- | --- |
 | Kit (`VERSION`) | `1.0.0` | `x86_64`, `aarch64` | — |
-| Base image (`mcr.microsoft.com/dotnet/runtime-deps:10.0-noble`) | `10.0-noble` (Ubuntu 24.04) | Multi-arch OCI index (`linux/amd64`, `linux/arm64`) | `sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545` |
+| Base image (`mcr.microsoft.com/dotnet/runtime-deps:10.0-noble`) | `10.0-noble` (Ubuntu 24.04) | Multi-arch OCI index (`linux/amd64`, `linux/arm64`) | `sha256:77715ec065db6f182bcccc57fe46b35d526b81d31c0bb0ff951ade2d2adcd414` |
 | PowerShell (`powershell-7.6.11-linux-x64.tar.gz`) | `7.6.11` LTS | `linux/amd64` (`x86_64`) | `8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798` |
 | PowerShell (`powershell-7.6.11-linux-arm64.tar.gz`) | `7.6.11` LTS | `linux/arm64` (`aarch64`) | `92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0` |
 | `PSScriptAnalyzer` (`PSScriptAnalyzer.1.25.0.nupkg`) | `1.25.0` | Arch-independent | `14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60` |
