@@ -1,22 +1,22 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "runs": [
     {
       "arch": "x86_64",
-      "commit": "c6c7388410023e0fce763d47ab02d650f8d40e3b",
-      "date": "2026-12-11",
+      "commit": "202ae4178f3640913a2d1f76d1da601dce4dcaa5",
+      "date": "2026-12-21",
       "operator": "yarilc",
-      "host": "Windows 11 x86_64, Podman machine",
+      "host": "Windows 11 x86_64 with WSL, Podman Machine",
       "tests": {
         "tests/smoke.sh": "pass"
       }
     },
     {
       "arch": "aarch64",
-      "commit": "c6c7388410023e0fce763d47ab02d650f8d40e3b",
-      "date": "2026-12-12",
+      "commit": "202ae4178f3640913a2d1f76d1da601dce4dcaa5",
+      "date": "2026-12-21",
       "operator": "yarilc",
-      "host": "r2m6 (macOS Apple Silicon, Podman machine)",
+      "host": "Apple Silicon macOS, Podman Machine",
       "tests": {
         "tests/smoke.sh": "pass"
       }
