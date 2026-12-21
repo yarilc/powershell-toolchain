@@ -22,11 +22,11 @@ The image SHALL provide PowerShell `7.6.11` LTS (`pwsh` on default `PATH`) and t
 - **THEN** the stubs execute cleanly inside the container while a mounted checkout stays read-only
 
 ### Requirement: Pinned dual-architecture reproducible inputs
-Every build for `x86_64` or `aarch64` SHALL start from the pinned multi-arch `mcr.microsoft.com/dotnet/runtime-deps:10.0-noble` OCI index (`sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545`) and install the pinned PowerShell `7.6.11` archive and `PSScriptAnalyzer` `1.25.0` package. Every archive SHA-256 SHALL be verified on the host and inside the `--network=none` build, failing before tagging on mismatch.
+Every build for `x86_64` or `aarch64` SHALL start from the pinned multi-arch `mcr.microsoft.com/dotnet/runtime-deps:10.0-noble` OCI index (`sha256:77715ec065db6f182bcccc57fe46b35d526b81d31c0bb0ff951ade2d2adcd414`) and install the pinned PowerShell `7.6.11` archive and `PSScriptAnalyzer` `1.25.0` package. Every archive SHA-256 SHALL be verified on the host and inside the `--network=none` build, failing before tagging on mismatch.
 
 #### Scenario: Multi-arch base OCI index
 - **WHEN** a maintainer or operator inspects `Containerfile`
-- **THEN** the base image pins the multi-arch `mcr.microsoft.com/dotnet/runtime-deps@sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545` covering both `linux/amd64` and `linux/arm64`
+- **THEN** the base image pins the multi-arch `mcr.microsoft.com/dotnet/runtime-deps@sha256:77715ec065db6f182bcccc57fe46b35d526b81d31c0bb0ff951ade2d2adcd414` covering both `linux/amd64` and `linux/arm64`
 
 #### Scenario: Corrupted or altered archive
 - **WHEN** either the PowerShell archive or the `PSScriptAnalyzer` package does not match its pinned SHA-256
