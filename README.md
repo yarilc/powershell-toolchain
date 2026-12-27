@@ -136,7 +136,7 @@ Run them as printed, not from your home folder.
 
 On Windows the build sets the read-only attribute on each toolchain recipe it publishes, because the sandbox sees DrvFS files without it as group- and world-writable and refuses them; run the printed `--hull-toolchain add` command as is, without changing attributes or permissions. A rebuild replaces a read-only recipe and leaves the new one read-only; if the build fails, an existing recipe keeps its attribute.
 
-On networks that re-sign TLS, import the Windows root certificates into the machine once with `podman machine set --import-native-ca`.
+On networks that re-sign TLS, enable host CA trust in `--hull-install` / `--hull-setup`, which imports the Windows root certificates into the `hull` machine with Podman 6.0+, or import them once by hand while no sandbox session is running with `podman machine stop hull`, `podman machine set hull --import-native-ca` and `podman machine start hull`.
 
 ## Verifying an installation
 
@@ -209,6 +209,5 @@ Before a version is tagged, an operator runs the offline smoke tests
 `release-smoke.json`, committing only that file on the tested commit. The
 release workflow publishes nothing unless that record confirms the tagged
 version on both architectures with no other change since the tested commit.
-Mirror smoke tests are manual checks outside this gate. The shared release
-files come from hull-core; see its `docs/propagation.md`, section "Toolchain
-kits".
+The shared release files come from hull-core; see its `docs/propagation.md`,
+section "Toolchain kits".

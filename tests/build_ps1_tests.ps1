@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 
 $kitDir = Split-Path -Parent $PSScriptRoot
 $buildPs1 = Join-Path $kitDir 'build.ps1'
+# The Hull wrappers that the registration hint names, as in build.sh and README.md.
+$expectedWrappers = 'hull-core, hull-amber, hull-cobalt, hull-jade, hull-opal, hull-quartz or hull-slate'
 $pwshExe = (Get-Process -Id $PID).Path
 $onWindows = ([IO.Path]::DirectorySeparatorChar -eq '\')
 
@@ -116,6 +118,52 @@ Invoke-TestCase 'Refuses a kit placed directly in the home directory without tes
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $localAppData 'powershell-toolchain'))) 'recipe directory written'
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+if (-not $onWindows) {
+    Invoke-TestCase 'Machine build prints the registration command naming every Hull wrapper' {
+        $work = Initialize-TempWorkdir
+        try {
+            $fakeBin = Join-Path $work 'bin'
+            [void][IO.Directory]::CreateDirectory($fakeBin)
+            $recipeDir = Join-Path $work 'recipes'
+            [void][IO.Directory]::CreateDirectory($recipeDir)
+            $recipePath = Join-Path $recipeDir 'powershell-1.1.0.json'
+            $fakePodman = Join-Path $fakeBin 'podman.exe'
+            $fakeText = @'
+#!/bin/sh
+case "$1 $2" in
+    'machine list')
+        printf '[{"Name":"hull","Running":true,"Starting":false}]'
+        ;;
+    'machine inspect')
+        printf '[{"Name":"hull","State":"running","Rootful":false}]'
+        ;;
+    'machine start'|'machine stop')
+        exit 0
+        ;;
+    'machine ssh')
+        printf '{"schema": 2}\n' > "$FAKE_RECIPE_PATH"
+        ;;
+    *)
+        exit 1
+        ;;
+esac
+'@
+            [IO.File]::WriteAllText($fakePodman, $fakeText.Replace("`r`n", "`n"))
+            & chmod 0755 $fakePodman
+            $path = $fakeBin + [IO.Path]::PathSeparator + $env:PATH
+            $res = Invoke-BuildPs1 @('-RecipeDir', $recipeDir) @{
+                LOCALAPPDATA = $work
+                PATH = $path
+                FAKE_RECIPE_PATH = $recipePath
+            }
+            Assert-True ($res.Code -eq 0) ('exit code ' + $res.Code + ': ' + $res.Stderr)
+            Assert-True ($res.Stdout.Contains('any sandbox wrapper (' + $expectedWrappers + ')')) 'registration hint does not name all seven Hull wrappers'
+        } finally {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
