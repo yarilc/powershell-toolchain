@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -12,6 +13,7 @@ import unittest
 KIT_DIR = Path(__file__).resolve().parent.parent
 BUILD_SH = KIT_DIR / "build.sh"
 VERSION = (KIT_DIR / "VERSION").read_text(encoding="utf-8").strip()
+WRAPPERS = "hull-core, hull-amber, hull-cobalt, hull-jade, hull-opal, hull-quartz or hull-slate"
 
 PWSH_SHA256_X64 = "8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798"
 PWSH_SHA256_ARM64 = "92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0"
@@ -123,6 +125,7 @@ exit 0
 
         res = self.run_build(["--recipe-dir", str(self.recipe_dir), "--ca-bundle", str(ca_file)])
         self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertIn(f"Register the toolchain with any sandbox wrapper ({WRAPPERS})", res.stdout)
 
         recipe_path = self.recipe_dir / f"powershell-{VERSION}.json"
         self.assertTrue(recipe_path.is_file())
@@ -296,6 +299,21 @@ recipe.write_text(json.dumps({{
 
 
 class TestReadme(unittest.TestCase):
+    def test_readme_names_the_hull_machine_and_no_mirror_smoke_tests(self) -> None:
+        readme = (KIT_DIR / "README.md").read_text(encoding="utf-8")
+        build_ps1_help = (KIT_DIR / "build.ps1").read_text(encoding="utf-8").split("#>", 1)[0]
+        for command in (
+            "podman machine stop hull",
+            "podman machine set hull --import-native-ca",
+            "podman machine start hull",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, readme)
+        self.assertNotRegex(readme, r"podman machine (?:stop|start|set)(?! hull\b)")
+        self.assertNotIn("Mirror smoke tests", readme)
+        self.assertIn("podman machine set hull --import-native-ca", build_ps1_help)
+        self.assertNotRegex(build_ps1_help, r"podman machine (?:stop|start|set)(?! hull\b)")
+
     def test_readme_installs_the_release_of_version(self) -> None:
         kit = "powershell-toolchain"
         text = (KIT_DIR / "README.md").read_text(encoding="utf-8")
