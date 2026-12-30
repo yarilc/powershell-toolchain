@@ -209,5 +209,5 @@ Before a version is tagged, an operator runs the offline smoke tests
 `release-smoke.json`, committing only that file on the tested commit. The
 release workflow publishes nothing unless that record confirms the tagged
 version on both architectures with no other change since the tested commit.
-The shared release files come from hull-core; see its `docs/propagation.md`,
+The shared release files come from hull; see its `docs/propagation.md`,
 section "Toolchain kits".
