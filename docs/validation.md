@@ -18,7 +18,7 @@ Maintenance change on branch `align-lease-kits-docs-and-specs`: it aligns the sh
 - `tests/test_machine_lease.py` and `tests/test_build_sh.py`: the temporary directory comes from `POWERSHELL_TOOLCHAIN_TEST_TMPDIR`, else `HULL_TEST_TMPDIR`, else the default; `AL2023_TOOLCHAIN_TEST_TMPDIR` is ignored, and tests cover the order, the fallback and the ignored variable.
 - `tests/smoke.sh`: the container script reads the PowerShell and `PSScriptAnalyzer` versions from the two variables at the top of the file, passed with `--env`, instead of repeating `7.6.11` and `1.25.0`; a new test class checks it with a fake `podman`.
 - `README.md`: prerequisites and leads for macOS and Windows, the lease section of `hull`'s guides, the recreation notes, `--no-register-hint`, the maintainer variables, and pin update steps that name every file and constant of each pin.
-- `CHANGELOG.md`: a `### Changed` and five `### Fixed` bullets under `## [Unreleased]`.
+- `CHANGELOG.md`: two `### Changed` and four `### Fixed` bullets under `## [Unreleased]`.
 - `docs/validation.md`: this section, and the older sections reordered and closed (see below).
 
 ### Verification
