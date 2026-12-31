@@ -36,11 +36,14 @@ PY
 
 # 2. Verify pwsh version, telemetry/update env vars, PSScriptAnalyzer import,
 #    static analysis finding detection, POSIX stub execution in /tmp, and no leftover archives.
-podman run --rm --network=none --pull=never "${IMAGE}" \
+podman run --rm --network=none --pull=never \
+    --env "EXPECTED_PWSH_VERSION=${EXPECTED_PWSH_VERSION}" \
+    --env "EXPECTED_PSSA_VERSION=${EXPECTED_PSSA_VERSION}" \
+    "${IMAGE}" \
     pwsh -NoProfile -NonInteractive -Command '
 $ErrorActionPreference = "Stop"
 
-if ($PSVersionTable.PSVersion.ToString() -ne "7.6.11") {
+if ($PSVersionTable.PSVersion.ToString() -ne $env:EXPECTED_PWSH_VERSION) {
     throw "Unexpected PowerShell version: $($PSVersionTable.PSVersion)"
 }
 if ($env:POWERSHELL_TELEMETRY_OPTOUT -ne "1") {
@@ -50,7 +53,7 @@ if ($env:POWERSHELL_UPDATECHECK -ne "Off") {
     throw "Expected POWERSHELL_UPDATECHECK=Off, got $($env:POWERSHELL_UPDATECHECK)"
 }
 
-Import-Module PSScriptAnalyzer -RequiredVersion 1.25.0
+Import-Module PSScriptAnalyzer -RequiredVersion $env:EXPECTED_PSSA_VERSION
 $findings = Invoke-ScriptAnalyzer -ScriptDefinition "function Test-Unused { `$unused = 1; Write-Output 2 }" -Severity Warning,Error
 $matched = $findings | Where-Object { $_.RuleName -eq "PSUseDeclaredVarsMoreThanAssignments" }
 if (-not $matched) {
@@ -75,5 +78,5 @@ try {
     Remove-Item -Recurse -Force $stubDir
 }
 
-Write-Output "PowerShell 7.6.11 + PSScriptAnalyzer 1.25.0 + POSIX stub smoke test OK"
+Write-Output "PowerShell $env:EXPECTED_PWSH_VERSION + PSScriptAnalyzer $env:EXPECTED_PSSA_VERSION + POSIX stub smoke test OK"
 '
