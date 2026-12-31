@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The shared release files (`.github/scripts/`, `.github/workflows/` and
+  `tests/test_reference_copy.py`) moved from `kit-ref-6` to `kit-ref-9`, which
+  follows the monorepo's rename from `hull-core` to `hull`.
+- The host tests `tests/test_build_sh.py` and `tests/test_machine_lease.py` use
+  `POWERSHELL_TOOLCHAIN_TEST_TMPDIR`, or else `HULL_TEST_TMPDIR`, for their
+  temporary directories, and no longer read `AL2023_TOOLCHAIN_TEST_TMPDIR`:
+  set the new variable, or `HULL_TEST_TMPDIR`, if you set the old one for this
+  kit's tests.
+
 ### Fixed
 
 - The registration hint of `build.sh` and `build.ps1` names every Hull
@@ -15,6 +26,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name the dedicated `hull` Podman Machine, and the help offers host CA trust
   in `--hull-setup` first.
 - `README.md` no longer mentions mirror smoke tests: the kit has none.
+- The docstring of `tools/machine_lease.py` and the comment of `build.ps1`
+  name `hull` and its guide template `docs/templates/macos.md.tmpl` (section
+  "Machine lease for host tools") instead of `hull-core`'s `docs/macos.md`. The
+  helper stays identical in `al2023-systemd-toolchain`, `docgen-toolchain` and
+  `powershell-toolchain`.
+- `README.md` asks for `podman.exe` and WSL on Windows and for Homebrew
+  `podman` on macOS instead of Podman Desktop, links the machine lease section
+  of `hull`'s guides, lists `--no-register-hint`, and says what to do after the
+  Podman Machine is recreated: the image is gone and `--hull-toolchain restore`
+  cannot bring it back, so rerun `--hull-setup`, the build script and the
+  printed `--hull-toolchain add` command.
+- The pin update steps in `README.md` name every file and constant that holds
+  each pin, say that CI's `PSScriptAnalyzer` pin comes from `hull`, and end with
+  the inventory check. The PowerShell digests are no `Containerfile` default.
+- `tests/smoke.sh` checks the PowerShell and `PSScriptAnalyzer` versions at its
+  top inside the container instead of repeating them.
 
 ## [1.1.0] - 2026-12-21
 

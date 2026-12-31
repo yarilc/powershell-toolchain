@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 KIT_DIR = Path(__file__).resolve().parent.parent
@@ -21,6 +22,15 @@ PSSA_SHA256 = "14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60"
 FAKE_IMAGE_ID = "sha256:" + ("a" * 64)
 
 
+def configured_tmpdir():
+    """POWERSHELL_TOOLCHAIN_TEST_TMPDIR, else HULL_TEST_TMPDIR, else None for the default directory."""
+    for name in TMPDIR_VARIABLES:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return None
+
+
 def make_executable(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8", newline="\n")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -28,7 +38,7 @@ def make_executable(path: Path, content: str) -> None:
 
 class TestBuildSh(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(dir=configured_tmpdir())
         self.root = Path(self.tmp.name)
         self.bin_dir = self.root / "bin"
         self.bin_dir.mkdir()
@@ -296,6 +306,121 @@ recipe.write_text(json.dumps({{
         )
         self.assertEqual(sorted(path.name for path in home.iterdir()), [kit_copy.name])
         self.assertFalse(self.log_file.exists() and "podman build" in self.log_file.read_text(encoding="utf-8"))
+
+
+TMPDIR_VARIABLES = ("POWERSHELL_TOOLCHAIN_TEST_TMPDIR", "HULL_TEST_TMPDIR")
+
+
+class TestTempDirectoryVariables(unittest.TestCase):
+    def setUp(self) -> None:
+        self.parent = tempfile.TemporaryDirectory()
+        self.addCleanup(self.parent.cleanup)
+        self.kit_dir = Path(self.parent.name) / "kit"
+        self.hull_dir = Path(self.parent.name) / "hull"
+        self.al2023_dir = Path(self.parent.name) / "al2023"
+        for directory in (self.kit_dir, self.hull_dir, self.al2023_dir):
+            directory.mkdir(mode=0o700)
+
+    def case_root(self, **variables: str) -> Path:
+        """The temporary directory that a TestBuildSh case creates with only these variables set."""
+        env = {key: value for key, value in os.environ.items() if key not in TMPDIR_VARIABLES}
+        env.update(variables)
+        case = TestBuildSh("test_linux_aarch64_success")
+        with mock.patch.dict(os.environ, env, clear=True):
+            case.setUp()
+        root = case.root
+        case.tearDown()
+        return root
+
+    def test_kit_variable_comes_before_hull_test_tmpdir(self) -> None:
+        root = self.case_root(
+            POWERSHELL_TOOLCHAIN_TEST_TMPDIR=str(self.kit_dir), HULL_TEST_TMPDIR=str(self.hull_dir)
+        )
+        self.assertEqual(root.parent, self.kit_dir)
+
+    def test_hull_test_tmpdir_is_the_fallback(self) -> None:
+        for kit_value in (None, "", "  "):
+            with self.subTest(kit_value=kit_value):
+                variables = {"HULL_TEST_TMPDIR": str(self.hull_dir)}
+                if kit_value is not None:
+                    variables["POWERSHELL_TOOLCHAIN_TEST_TMPDIR"] = kit_value
+                self.assertEqual(self.case_root(**variables).parent, self.hull_dir)
+
+    def test_the_al2023_kit_variable_is_ignored(self) -> None:
+        root = self.case_root(AL2023_TOOLCHAIN_TEST_TMPDIR=str(self.al2023_dir))
+        self.assertNotEqual(root.parent, self.al2023_dir)
+
+
+FAKE_SMOKE_PODMAN = """#!/usr/bin/env python3
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+if args[:2] == ["image", "inspect"]:
+    print(os.environ["FAKE_LABELS"])
+    sys.exit(0)
+if args[:1] == ["run"]:
+    with open(os.environ["FAKE_RUN_LOG"], "w", encoding="utf-8") as handle:
+        json.dump(args, handle)
+    sys.exit(0)
+sys.exit(1)
+"""
+
+
+class TestSmokeScript(unittest.TestCase):
+    """tests/smoke.sh checks the versions set at its top, in the labels and in the container."""
+
+    PWSH = "9.9.9"
+    PSSA = "8.8.8"
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(dir=configured_tmpdir())
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        kit = root / "kit"
+        (kit / "tests").mkdir(parents=True)
+        (kit / "VERSION").write_text(f"{VERSION}\n", encoding="utf-8")
+        script = (KIT_DIR / "tests" / "smoke.sh").read_text(encoding="utf-8")
+        for name, value in (("EXPECTED_PWSH_VERSION", self.PWSH), ("EXPECTED_PSSA_VERSION", self.PSSA)):
+            script, count = re.subn(rf'(?m)^{name}="[^"]*"$', f'{name}="{value}"', script)
+            self.assertEqual(count, 1, name)
+        self.digest = re.search(r'(?m)^EXPECTED_BASE_DIGEST="([^"]*)"$', script).group(1)
+        self.smoke = kit / "tests" / "smoke.sh"
+        make_executable(self.smoke, script)
+        self.bin_dir = root / "bin"
+        self.bin_dir.mkdir()
+        make_executable(self.bin_dir / "podman", FAKE_SMOKE_PODMAN)
+        self.run_log = root / "run.json"
+
+    def run_smoke(self) -> subprocess.CompletedProcess:
+        labels = {
+            "org.opencontainers.image.title": "powershell",
+            "org.opencontainers.image.version": VERSION,
+            "org.opencontainers.image.base.name": "mcr.microsoft.com/dotnet/runtime-deps:10.0-noble",
+            "org.opencontainers.image.base.digest": self.digest,
+            "io.github.yarilc.powershell-toolchain.powershell-version": self.PWSH,
+            "io.github.yarilc.powershell-toolchain.pssa-version": self.PSSA,
+        }
+        env = os.environ.copy()
+        env["PATH"] = f"{self.bin_dir}:{env.get('PATH', '/usr/bin:/bin')}"
+        env["FAKE_LABELS"] = json.dumps(labels)
+        env["FAKE_RUN_LOG"] = str(self.run_log)
+        return subprocess.run(
+            ["bash", str(self.smoke)], env=env, capture_output=True, text=True, timeout=60, check=False
+        )
+
+    def test_container_script_checks_the_versions_set_at_the_top(self) -> None:
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run_args = json.loads(self.run_log.read_text(encoding="utf-8"))
+        for name, value in (("EXPECTED_PWSH_VERSION", self.PWSH), ("EXPECTED_PSSA_VERSION", self.PSSA)):
+            with self.subTest(variable=name):
+                self.assertIn(["--env", f"{name}={value}"], [run_args[i : i + 2] for i in range(len(run_args))])
+                self.assertIn(f"$env:{name}", run_args[-1])
+        for stale in ("7.6.11", "1.25.0"):
+            with self.subTest(stale=stale):
+                self.assertNotIn(stale, run_args[-1])
 
 
 class TestReadme(unittest.TestCase):

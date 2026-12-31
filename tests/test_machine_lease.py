@@ -6,8 +6,9 @@ sibling ../hull), the cross-validation checks the helper against the
 wrappers' own launcher/macos/machine.py.
 
 Run: python3 -m unittest discover -s tests -p test_machine_lease.py -v
-Set AL2023_TOOLCHAIN_TEST_TMPDIR to a private directory that allows execution
-when the default temporary directory is noexec or shared.
+Set POWERSHELL_TOOLCHAIN_TEST_TMPDIR, or else HULL_TEST_TMPDIR, to a private
+directory that allows execution when the default temporary directory is
+noexec or shared.
 """
 
 import atexit
@@ -23,6 +24,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / 'tools' / 'machine_lease.py'
@@ -105,7 +107,7 @@ lease = load_helper()
 
 def trusted_temp_root():
     """A private writable directory whose ancestors the helper accepts, or None."""
-    candidates = [Path(os.environ[name]) for name in ('AL2023_TOOLCHAIN_TEST_TMPDIR', 'HULL_TEST_TMPDIR')
+    candidates = [Path(os.environ[name]) for name in ('POWERSHELL_TOOLCHAIN_TEST_TMPDIR', 'HULL_TEST_TMPDIR')
                   if os.environ.get(name, '').strip()]
     candidates += [Path.home() / '.cache', Path(tempfile.gettempdir())]
     for candidate in candidates:
@@ -163,8 +165,8 @@ class LeaseCase(unittest.TestCase):
     def setUp(self):
         root = trusted_temp_root()
         if root is None:
-            self.skipTest('no private temporary directory; set AL2023_TOOLCHAIN_TEST_TMPDIR')
-        self.work = Path(tempfile.mkdtemp(prefix='al2023-lease-', dir=str(root)))
+            self.skipTest('no private temporary directory; set POWERSHELL_TOOLCHAIN_TEST_TMPDIR or HULL_TEST_TMPDIR')
+        self.work = Path(tempfile.mkdtemp(prefix='powershell-lease-', dir=str(root)))
         os.chmod(self.work, 0o700)
         self.addCleanup(shutil.rmtree, self.work, True)
         self.home = self.work / 'home'
@@ -458,6 +460,54 @@ class ReferenceCrossValidationTests(LeaseCase):
                 process.communicate()
         self.assertEqual(process.returncode, 0, err)
         self.assertFalse(self.machine()['Running'])
+
+
+class TempRootVariableTests(unittest.TestCase):
+    VARIABLES = ('POWERSHELL_TOOLCHAIN_TEST_TMPDIR', 'HULL_TEST_TMPDIR')
+
+    def setUp(self):
+        base = trusted_temp_root()
+        if base is None:
+            self.skipTest('no private temporary directory')
+        self.base = Path(tempfile.mkdtemp(prefix='powershell-lease-vars-', dir=str(base)))
+        os.chmod(self.base, 0o700)
+        self.addCleanup(shutil.rmtree, self.base, True)
+        self.kit_dir = self.base / 'kit'
+        self.hull_dir = self.base / 'hull'
+        self.al2023_dir = self.base / 'al2023'
+        for directory in (self.kit_dir, self.hull_dir, self.al2023_dir):
+            directory.mkdir(mode=0o700)
+
+    def root_with(self, **variables):
+        """trusted_temp_root() with only these variables set."""
+        env = {key: value for key, value in os.environ.items() if key not in self.VARIABLES}
+        env.update(variables)
+        with mock.patch.dict(os.environ, env, clear=True):
+            return trusted_temp_root()
+
+    def test_kit_variable_comes_before_hull_test_tmpdir(self):
+        root = self.root_with(
+            POWERSHELL_TOOLCHAIN_TEST_TMPDIR=str(self.kit_dir), HULL_TEST_TMPDIR=str(self.hull_dir))
+        self.assertEqual(root, self.kit_dir)
+
+    def test_hull_test_tmpdir_is_the_fallback(self):
+        for kit_value in (None, '', '  '):
+            with self.subTest(kit_value=kit_value):
+                variables = {'HULL_TEST_TMPDIR': str(self.hull_dir)}
+                if kit_value is not None:
+                    variables['POWERSHELL_TOOLCHAIN_TEST_TMPDIR'] = kit_value
+                self.assertEqual(self.root_with(**variables), self.hull_dir)
+
+    def test_the_al2023_kit_variable_is_ignored(self):
+        self.assertNotEqual(self.root_with(AL2023_TOOLCHAIN_TEST_TMPDIR=str(self.al2023_dir)), self.al2023_dir)
+
+    def test_work_directories_are_named_for_this_kit(self):
+        case = MachineLeaseTests('test_stopped_machine_is_started_for_the_command_and_stopped_after')
+        case.setUp()
+        try:
+            self.assertTrue(case.work.name.startswith('powershell-lease-'), case.work.name)
+        finally:
+            case.doCleanups()
 
 
 if __name__ == '__main__':
